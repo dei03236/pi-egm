@@ -7,7 +7,7 @@ import { loadPersonaRegistry, PersonaRegistryInitializationError, UnknownPersona
 
 // Only the two host imports are stubbed; orchestration runs from the real index.ts.
 const sources: Record<string, string> = {
-  "@earendil-works/pi-coding-agent": "export const createAgentSession = () => { throw Error('unexpected host call'); }; export class DefaultResourceLoader { constructor() { throw Error('unexpected resource loader'); } }; export const SessionManager = { inMemory() { throw Error('unexpected host call'); } };",
+  "@earendil-works/pi-coding-agent": "export const getAgentDir = () => '/sdk-agent-dir'; export const createAgentSession = () => { throw Error('unexpected host call'); }; export class DefaultResourceLoader { constructor(options) { this.options = options; } }; export const SessionManager = { inMemory() { throw Error('unexpected host call'); } };",
   "typebox": "export const Type = new Proxy({}, { get: () => (...args) => args });",
 };
 const hooks = registerHooks({ resolve(specifier, context, next) {
@@ -17,6 +17,13 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
 const { __testing, default: extension } = await import("../index.ts");
 hooks.deregister();
 
+test("resource loader receives the SDK agent directory and integration factory", () => {
+  const factory = () => {};
+  const loader = __testing.createResourceLoader("/workspace", factory) as any;
+  assert.deepEqual(loader.options, {
+    cwd: "/workspace", agentDir: "/sdk-agent-dir", extensionFactories: [factory],
+  });
+});
 async function registry(additional: { filename: string; name: string }[] = []) {
   const personas = [{ filename: "synthesizer.md", name: "egm-synthesizer" }, ...additional];
   return loadPersonaRegistry("/fixed", {

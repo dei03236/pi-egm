@@ -7,6 +7,15 @@ Versions refer to this Pi fork, not upstream EGM releases. Historical entries
 were reconstructed from Git history; their dates reflect version-bump commits
 and do not independently establish npm publication dates.
 
+## [0.6.2] - 2026-11-30
+
+### Fixed
+
+- Pass the SDK's `getAgentDir()` result to `DefaultResourceLoader` when creating
+  subagent resource loaders, preventing the missing-directory `startsWith`
+  error on Pi 1.7.0 and other affected SDK versions.
+- Add regression coverage for forwarding the SDK agent directory.
+
 ## [0.6.1] - 2026-11-30
 
 ### Added

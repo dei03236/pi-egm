@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createAgentSession, DefaultResourceLoader, SessionManager } from "@earendil-works/pi-coding-agent";
+import { createAgentSession, DefaultResourceLoader, getAgentDir, SessionManager } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import * as fs from "node:fs/promises";
 import { loadPersonaRegistry, lookupPersona, PersonaRegistryInitializationError } from "./persona-registry.ts";
@@ -54,9 +54,9 @@ type SubagentInput = {
 const runtime = {
   createAgentSession, sessionManager: () => SessionManager.inMemory(), readFile: fs.readFile,
   createResourceLoader: (cwd: string, factory: (pi: ExtensionAPI) => void) =>
-    new DefaultResourceLoader({ cwd, extensionFactories: [factory] }),
+    new DefaultResourceLoader({ cwd, agentDir: getAgentDir(), extensionFactories: [factory] }),
 };
-export const __testing = { initializeRegistry, createSubagentToolDefinition };
+export const __testing = { createResourceLoader: runtime.createResourceLoader, initializeRegistry, createSubagentToolDefinition };
 
 function createSubagentToolDefinition(
   pkgRoot: string, events: ExtensionAPI["events"], registryOutcome: Promise<RegistryOutcome>,
