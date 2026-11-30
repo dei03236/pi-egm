@@ -32,7 +32,14 @@ The Pi-specific fixes include:
 - **Child-session cleanup:** await extension shutdown handlers before disposing of a child session, allowing extensions to release timers and other resources.
 - **Persona resolution:** replace hard-coded aliases and an unsafe filename fallback with a session-local registry. Unknown or ambiguous personas fail explicitly rather than silently running without the intended persona.
 - **Role-specific tool access:** select synthesizer and bootstrap privileges from the resolved persona's identity, rather than the spelling of the caller-supplied alias. Ordinary reviewers have read-only tools.
+- **Pi workflow adaptation:** inject the [Pi integration guide](docs/pi.md) into parent and child runs, while keeping upstream skills and the bundled Codex/Claude guides unchanged.
 
+
+## Pi integration layer
+
+The extension supplies [Pi-specific execution guidance](docs/pi.md) and the resolved package root automatically. It adapts upstream tool instructions to Pi, preserves review and approval gates, and supplies role-specific guidance to child sessions. The bundled Codex and Claude guides remain available for upstream references; their host-specific commands are not Pi commands.
+
+This guidance is included whenever the extension is loaded, but applies only to EGM work. It does not strengthen filesystem or instruction-file isolation, grant additional permissions, or independently verify that reviewers read every required file. A missing or empty `docs/pi.md` is an installation error: parent prompts report EGM as unavailable, and subagent calls reject before child creation. Repair or reinstall the package; unrelated Pi tasks can continue.
 
 ## Install in Pi
 

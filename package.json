@@ -1,6 +1,6 @@
 {
   "name": "@tklu/pi-egm",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "description": "Draft specs, review designs, and check implementation drift.",
   "keywords": [
@@ -55,15 +55,20 @@
     "package.json",
     "LICENSE",
     "README.md",
+    "CHANGELOG.md",
     "assets/icon.svg",
     "index.ts",
     "persona-registry.ts",
+    "pi-integration.ts",
     "skills/",
     "!skills/**/TEST.md",
     "!skills/**/test_scenarios.yaml",
     "agents/",
     "resources/",
     "docs/getting_started.md",
-    "docs/harnesses.md"
+    "docs/harnesses.md",
+    "docs/pi.md",
+    "docs/codex.md",
+    "docs/claude.md"
   ]
 }

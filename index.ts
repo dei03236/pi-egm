@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createAgentSession, SessionManager } from "@earendil-works/pi-coding-agent";
+import { createAgentSession, DefaultResourceLoader, SessionManager } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import * as fs from "node:fs/promises";
 import { loadPersonaRegistry, lookupPersona, PersonaRegistryInitializationError } from "./persona-registry.ts";
 import type { PersonaRegistry } from "./persona-registry.ts";
+import { initializeIntegration, registerPiIntegration, requireIntegration } from "./pi-integration.ts";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -50,11 +51,16 @@ type SubagentInput = {
 };
 
 // Internal seam: tests supply sessions and reads without launching the host.
-const runtime = { createAgentSession, sessionManager: () => SessionManager.inMemory(), readFile: fs.readFile };
+const runtime = {
+  createAgentSession, sessionManager: () => SessionManager.inMemory(), readFile: fs.readFile,
+  createResourceLoader: (cwd: string, factory: (pi: ExtensionAPI) => void) =>
+    new DefaultResourceLoader({ cwd, extensionFactories: [factory] }),
+};
 export const __testing = { initializeRegistry, createSubagentToolDefinition };
 
 function createSubagentToolDefinition(
-  pkgRoot: string, events: ExtensionAPI["events"], registryOutcome: Promise<RegistryOutcome>, dependencies = runtime,
+  pkgRoot: string, events: ExtensionAPI["events"], registryOutcome: Promise<RegistryOutcome>,
+  integrationOutcome: ReturnType<typeof initializeIntegration>, dependencies = runtime,
 ) {
   return {
     name: "invoke_subagent",
@@ -86,15 +92,22 @@ function createSubagentToolDefinition(
       let customTools: any[] = [];
       if (role === "synthesizer") {
         activeTools = SYNTHESIZER_TOOLS;
-        customTools = [createSubagentToolDefinition(pkgRoot, events, registryOutcome, dependencies)];
+        customTools = [createSubagentToolDefinition(pkgRoot, events, registryOutcome, integrationOutcome, dependencies)];
       } else if (role === "bootstrap") {
         activeTools = BOOTSTRAP_TOOLS;
-        customTools = [createSubagentToolDefinition(pkgRoot, events, registryOutcome, dependencies)];
+        customTools = [createSubagentToolDefinition(pkgRoot, events, registryOutcome, integrationOutcome, dependencies)];
       }
 
+      await requireIntegration(pkgRoot, integrationOutcome);
+      // Explicitly supply the adapter even when this package is not among the
+      // child's discovered extensions. Repeated registration shares section keys.
+      const resourceLoader = dependencies.createResourceLoader(ctx.cwd, pi =>
+        registerPiIntegration(pi, pkgRoot, integrationOutcome, role));
+      await resourceLoader.reload();
       const sessionManager = dependencies.sessionManager();
       const { session: childSession } = await dependencies.createAgentSession({
         sessionManager,
+        resourceLoader,
         cwd: ctx.cwd,
         tools: activeTools,
         customTools,
@@ -165,10 +178,15 @@ function createSubagentToolDefinition(
 
 export default function egmExtension(pi: ExtensionAPI) {
   const registryOutcome = initializeRegistry(packageRoot);
-  pi.registerTool(createSubagentToolDefinition(packageRoot, pi.events, registryOutcome));
+  const integrationOutcome = initializeIntegration(packageRoot);
+  registerPiIntegration(pi, packageRoot, integrationOutcome);
+  pi.registerTool(createSubagentToolDefinition(packageRoot, pi.events, registryOutcome, integrationOutcome));
   pi.on("session_start", async (_event, ctx) => {
     const outcome = await registryOutcome;
     if (!ctx.hasUI) return;
+    if (!(await integrationOutcome).ok) {
+      ctx.ui.notify("EGM: Pi integration guide is unavailable; repair/reinstall the package before running EGM workflows.", "error");
+    }
     if (!outcome.ok) {
       ctx.ui.notify("EGM: persona registry initialization failed; subagents are unavailable.", "error");
     } else if (outcome.registry.conflicts || outcome.registry.skippedEntries) {
