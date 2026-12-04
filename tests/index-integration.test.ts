@@ -331,7 +331,7 @@ test("real extension supplies bundled Pi guidance, not just another read instruc
 test("published file allowlist retains the adapter and unchanged upstream integration guides", async () => {
   const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   for (const file of ["pi-integration.ts", "docs/pi.md", "docs/codex.md", "docs/claude.md"]) {
-    assert.ok(manifest.files.includes(file), file);
+    assert.ok(manifest.files.includes(file) || (file.startsWith("docs/") && manifest.files.includes("docs/")), file);
     assert.ok((await readFile(new URL("../" + file, import.meta.url), "utf8")).trim(), file);
   }
 });

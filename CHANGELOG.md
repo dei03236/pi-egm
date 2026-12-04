@@ -7,6 +7,17 @@ Versions refer to this Pi fork, not upstream EGM releases. Historical entries
 were reconstructed from Git history; their dates reflect version-bump commits
 and do not independently establish npm publication dates.
 
+## [0.7.0] - 2026-12-04
+
+### Changed
+
+- Sync selected bundled upstream skills and documentation with Google's EGM
+  v0.2.0 as of 2026-12-04, retaining the Pi-specific integration layer.
+- Refresh the README with upstream workflow guidance, a step-by-step first-design
+  walkthrough, review requirements, and updated documentation links.
+- Include the full `docs/` directory in the npm package, including architecture,
+  FAQ, design documents, and documentation assets.
+
 ## [0.6.2] - 2026-11-30
 
 ### Fixed
